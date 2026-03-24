@@ -49,6 +49,21 @@
       "id": "8d38",
       "title": "Пока",
       "completed": false
+    },
+    {
+      "id": "6620",
+      "title": "Как дела?",
+      "completed": false
+    },
+    {
+      "id": "c589",
+      "title": "Сколько тебе лет?",
+      "completed": false
+    },
+    {
+      "id": "085d",
+      "title": "Привет",
+      "completed": false
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

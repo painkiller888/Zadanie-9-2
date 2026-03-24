@@ -1,28 +1,21 @@
 import { useEffect } from "react";
-import { ControlPanel } from "../components/control-panel/control-panel";
+import { useDispatch, useSelector } from "react-redux";
+import  { ControlPanel }  from "../components/control-panel/control-panel";
 import { Todo } from "../components/todo/todo";
-import { readTodos } from "../api/api";
-import { useStateManager } from "../state-manager";
+import { selectTodos,selectSearchPhrase,selectIsAlphabetSorting } from "../selectors";
+import {readTodosAsync} from '../actions/read-todos-async';
 import styles from "./app.module.css";
 
 function App() {
-  const { state, setState, updateState } = useStateManager();
-  const {
-    todos,
-    options: { searchPhrase, isAlphabetSorting },
-  } = state;
+  const todos = useSelector(selectTodos)
+  const searchPhrase = useSelector(selectSearchPhrase)
+  const isAlphabetSorting = useSelector(selectIsAlphabetSorting)
+  
+  const dispatch = useDispatch();
 
   useEffect(() => {
-    readTodos(searchPhrase, isAlphabetSorting).then((loadedTodos) => {
-      setState({
-        ...state,
-        todos: loadedTodos,
-        options: {
-          ...state.options,
-          isLoading: false,
-        },
-      });
-    });
+    dispatch(readTodosAsync(searchPhrase,isAlphabetSorting));
+
   }, [searchPhrase, isAlphabetSorting]);
 
   return (

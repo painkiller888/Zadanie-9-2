@@ -1,103 +1,118 @@
+import { useSelector, useDispatch } from "react-redux";
 import { Button } from "../button/button";
-import { useStateManager } from "../../state-manager";
-import { updateTodo, createTodo, deleteTodo } from "../../api/api";
-import styles from "./todo.module.css";
+import {
+  selectEditingTodoId,
+  selectEditingTodoTitle,
+  selectIsLoading,
+} from "../../selectors";
 import { NEW_TODO_ID } from "../../constants/new-todo-id";
+import { KEYBOARD } from "../../constants/keyboard";
+import { updateTodoAsync } from "../../actions/update-todo-async";
+import { ACTION_TYPE } from "../../actions/action-type";
+import { createTodosAsync } from "../../actions/create-todo-async";
+import { deleteTodoAsync } from "../../actions/delete-todo-async";
+import styles from "./todo.module.css";
 
 export const Todo = ({ id, title, completed }) => {
-  const {
-    state: {
-      editingTodo: { id: editingTodoId, title: editingTodoTitle },
-      options: { isLoading },
-    },
-    updateState,
-  } = useStateManager();
+	const editingTodoId = useSelector(selectEditingTodoId);
+	const editingTodoTitle = useSelector(selectEditingTodoTitle);
+	const isLoading = useSelector(selectIsLoading);
+	const dispatch = useDispatch();
 
-  const isEditing = id === editingTodoId;
+	const isEditing = id === editingTodoId;
 
+	const onEdit = () => {
+		dispatch({ type: ACTION_TYPE.EDIT_TODO, payload: { id, title } });
 
-  const onEdit = () => {
-    updateState({ editingTodo: { id, title } });
-  };
+		if (id !== NEW_TODO_ID) {
+			dispatch({ type: ACTION_TYPE.REMOVE_TODO, payload: NEW_TODO_ID });
+		}
+	};
 
-  const onTitleChange = ({ target }) => {
-    updateState({ editingTodo: { title: target.value } });
-  };
+	const onTitleChange = ({ target }) => {
+		dispatch({ type: ACTION_TYPE.EDIT_TODO, payload: { title: target.value } });
+	};
 
-  const onCompletedChange = ({ target: { checked } }) => {
-    updateState({ options: { isLoading: true } });
+	const onCompletedChange = ({ target: { checked } }) => {
+		dispatch(updateTodoAsync({ id, completed: checked }));
+	};
 
-    updateTodo({ id, completed: checked }).then(() => {
-      updateState({
-        todos: [{ id, completed: checked }],
-        options: { isLoading: false },
-      });
-    });
-  };
+	const onNewTodoSave = () => {
+		if (editingTodoTitle.trim() === '') {
+			dispatch({ type: ACTION_TYPE.REMOVE_TODO, payload: id });
 
-  const onNewTodoSave = () =>
-    createTodo({ title: editingTodoTitle, completed }).then((todo) => {
-      updateState({
-        todos: [{ id: NEW_TODO_ID }, todo],
-        options: { isLoading: false },
-      });
-    });
+			return;
+		}
 
-  const onEditingTodoSave = () =>
-    updateTodo({ id, title: editingTodoTitle }).then(() => {
-      updateState({
-        todos: [{ id, title: editingTodoTitle }],
-        editingTodo: { id: null },
-        options: { isLoading: false },
-      });
-    });
+		dispatch(createTodosAsync({ title: editingTodoTitle, completed }));
+	};
 
-  const onSave = () => {
-    updateState({ options: { isLoading: true } });
+	const onEditingTodoSave = () => {
+		if (editingTodoTitle.trim() === '') {
+			onRemove();
 
-    if (id === NEW_TODO_ID) {
-      onNewTodoSave();
-    } else {
-      onEditingTodoSave();
-    }
-  };
+			return;
+		}
 
-  const onRemove = () => {
-	updateState({ options: { isLoading: true } });
-    deleteTodo(id).then(() =>
-      updateState({ todos: [{ id }], options: { isLoading: false } }),
-    );
-  };
+		dispatch(updateTodoAsync({ id, title: editingTodoTitle })).then(() => {
+			dispatch({ type: ACTION_TYPE.EDIT_TODO, payload: { id: null } });
+		});
+	};
 
-  return (
-    <div className={styles.todo}>
-      <input
-        className={styles.checkbox}
-        type="checkbox"
-        disabled={isEditing || isLoading}
-        checked={completed}
-        onChange={onCompletedChange}
-      />
-      <div className={styles.title}>
-        {isEditing ? (
-          <input
-            type="text"
-            autoFocus={true}
-			disabled={isLoading}
-            value={editingTodoTitle}
-            onChange={onTitleChange}
-          />
-        ) : (
-          <div onClick={onEdit}>{title}</div>
-        )}
-      </div>
-      <div>
-        {isEditing ? (
-          <Button onClick={onSave}>✎</Button>
-        ) : (
-          <Button onClick={onRemove}>✖</Button>
-        )}
-      </div>
-    </div>
-  );
+	const onSave = () => {
+		if (id === NEW_TODO_ID) {
+			onNewTodoSave();
+		} else {
+			onEditingTodoSave();
+		}
+	};
+
+	const onRemove = () => {
+		dispatch(deleteTodoAsync(id));
+	};
+
+	const onTitleKeyDown = ({ key }) => {
+		if (key === KEYBOARD.ENTER) {
+			onSave();
+		} else if (key === KEYBOARD.ESCAPE) {
+			dispatch({ type: ACTION_TYPE.EDIT_TODO, payload: { id: null } });
+
+			if (id === NEW_TODO_ID) {
+				dispatch({ type: ACTION_TYPE.REMOVE_TODO, payload: id });
+			}
+		}
+	};
+
+	return (
+		<div className={styles.todo}>
+			<input
+				className={styles.checkbox}
+				type="checkbox"
+				disabled={isEditing || isLoading}
+				checked={completed}
+				onChange={onCompletedChange}
+			/>
+			<div className={styles.title}>
+				{isEditing ? (
+					<input
+						type="text"
+						autoFocus={true}
+						disabled={isLoading}
+						value={editingTodoTitle}
+						onChange={onTitleChange}
+						onKeyDown={onTitleKeyDown}
+					/>
+				) : (
+					<div onClick={onEdit}>{title}</div>
+				)}
+			</div>
+			<div>
+				{isEditing ? (
+					<Button onClick={onSave}>✎</Button>
+				) : (
+					<Button onClick={onRemove}>✖</Button>
+				)}
+			</div>
+		</div>
+	);
 };

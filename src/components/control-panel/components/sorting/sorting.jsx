@@ -1,35 +1,29 @@
+import { useSelector, useDispatch } from "react-redux";
+import { selectIsAlphabetSorting} from "../../../../selectors";
 import { Button } from "../../../button/button";
-import { useStateManager } from "../../../../state-manager";
+import { ACTION_TYPE } from "../../../../actions/action-type";
 import styles from "./sorting.module.css";
 
 export const Sorting = () => {
-  const {
-    state: {
-      options: { isAlphabetSorting },
-    },
-	updateState,
-  } = useStateManager();
+	const isAlphabetSorting = useSelector(selectIsAlphabetSorting);
+	const dispatch = useDispatch();
 
-  const onChange = ({ target }) => {
-	updateState({
-		options: {
-			isAlphabetSorting: target.checked,
-		},
-	});
-  };
+	const onChange = ({ target }) => {
+		dispatch({ type: ACTION_TYPE.SET_IS_ALPHABET_SORTING, payload: target.checked });
+	};
 
-  return (
-    <Button>
-      <input
-        className={styles.checkbox}
-        id="sorting-button"
-        type="checkbox"
-        checked={isAlphabetSorting}
-        onChange={onChange}
-      />
-      <label className={styles.label} htmlFor="sorting-button">
-        A&darr;
-      </label>
-    </Button>
-  );
+	return (
+		<Button>
+			<input
+				className={styles.checkbox}
+				id="sorting-button"
+				type="checkbox"
+				checked={isAlphabetSorting}
+				onChange={onChange}
+			/>
+			<label className={styles.label} htmlFor="sorting-button">
+				A&darr;
+			</label>
+		</Button>
+	);
 };

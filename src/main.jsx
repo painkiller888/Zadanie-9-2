@@ -1,11 +1,11 @@
 import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
 import "./index.css";
 import App from "./app/App.jsx";
-import { initialState } from "./app/initial-state.jsx";
-import { StateManager } from "./state-manager.jsx";
+import { store } from "./store.jsx";
 
 createRoot(document.getElementById("root")).render(
-  <StateManager initialState={initialState}>
+  <Provider store={store}>
     <App />
-  </StateManager>,
+  </Provider>,
 );
